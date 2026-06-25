@@ -1,0 +1,118 @@
+let questions = [];
+let selectedQuestions = [];
+let currentIndex = 0;
+let answers = {};
+
+fetch("questions.json")
+.then(res => res.json())
+.then(data => {
+
+    questions = data;
+
+    selectedQuestions =
+    shuffle([...questions]).slice(0,60);
+
+    document.getElementById("total").innerText =
+    selectedQuestions.length;
+
+    renderQuestion();
+});
+
+function shuffle(arr){
+
+    return arr.sort(() => Math.random()-0.5);
+}
+
+function renderQuestion(){
+
+    const q = selectedQuestions[currentIndex];
+
+    document.getElementById("current").innerText =
+    currentIndex + 1;
+
+    let html = `
+        <div class="question">
+        ${q.question}
+        </div>
+    `;
+
+    q.options.forEach((op,index)=>{
+
+        const checked =
+        answers[q.id] == index ? "checked" : "";
+
+        html += `
+        <label class="option">
+        <input
+        type="radio"
+        name="answer"
+        value="${index}"
+        ${checked}
+        onchange="saveAnswer(${q.id},${index})">
+        ${index+1}. ${op}
+        </label>
+        `;
+    });
+
+    document.getElementById("questionBox").innerHTML =
+    html;
+}
+
+function saveAnswer(id, answer){
+
+    answers[id] = answer;
+}
+
+function nextQuestion(){
+
+    if(currentIndex <
+       selectedQuestions.length-1){
+
+       currentIndex++;
+       renderQuestion();
+    }
+}
+
+function prevQuestion(){
+
+    if(currentIndex > 0){
+
+       currentIndex--;
+       renderQuestion();
+    }
+}
+
+function submitExam(){
+
+    let score = 0;
+
+    let wrongNotes = [];
+
+    selectedQuestions.forEach(q=>{
+
+        if(answers[q.id] === q.answer){
+
+            score++;
+        }
+        else{
+
+            wrongNotes.push({
+                question:q.question,
+                correct:q.options[q.answer]
+            });
+        }
+    });
+
+    localStorage.setItem(
+        "wrongNote",
+        JSON.stringify(wrongNotes)
+    );
+
+    const percent =
+    Math.round(score / selectedQuestions.length * 100);
+
+    alert(
+        `점수 : ${percent}점\n` +
+        `${score}/${selectedQuestions.length}`
+    );
+}
